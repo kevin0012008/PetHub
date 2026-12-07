@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Iniciar sesión{% endblock %}
+
+{% block content %}
+<div class="form-card">
+  <h1>Iniciar sesión</h1>
+  <p class="subtitle">Entra con tu correo y contraseña.</p>
+
+  <form method="post" class="form">
+    <label>Correo electrónico
+      <input type="email" name="correo" required placeholder="tu@correo.com">
+    </label>
+    <label>Contraseña
+      <input type="password" name="contrasena" required>
+    </label>
+    <button type="submit" class="btn btn-primary btn-block">Entrar</button>
+  </form>
+  <p class="form-footer">¿No tienes cuenta? <a href="{{ url_for('registro') }}">Regístrate</a></p>
+  <p class="hint">Admin de prueba: <code>admin@pethub.pe</code> / <code>admin123</code></p>
+</div>
+{% endblock %}

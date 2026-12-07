@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% block title %}Moderación{% endblock %}
+
+{% block content %}
+<h1>Panel de moderación</h1>
+<section class="admin-highlight-requests">
+  <h2>Solicitudes de publicaciones destacadas</h2>
+  <p class="hint">Las extensiones son de prueba: aprobar agrega 7 días al destacado. No hay cobro real.</p>
+  {% for sol in solicitudes_destacado %}
+    <div class="highlight-request-row">
+      <div><strong>#{{ sol.id_reporte }} · {{ sol.nombre_mascota or sol.especie }}</strong><br><span class="meta">Solicitante: {{ sol.solicitante }} · {{ sol.fecha_solicitud[:16].replace('T',' ') }}</span></div>
+      <div class="request-actions">
+        <form method="post" action="{{ url_for('resolver_destacado', id_solicitud=sol.id_solicitud, accion='aprobar') }}"><button class="btn btn-sm btn-primary" type="submit">Aprobar +7 días</button></form>
+        <form method="post" action="{{ url_for('resolver_destacado', id_solicitud=sol.id_solicitud, accion='rechazar') }}"><button class="btn btn-sm btn-outline" type="submit">Rechazar</button></form>
+      </div>
+    </div>
+  {% else %}
+    <p class="empty">No hay solicitudes pendientes.</p>
+  {% endfor %}
+</section>
+
+
+<section class="admin-highlight-requests">
+  <h2>👑 Gestión manual de VIP</h2>
+  <p class="hint">Verifica el comprobante de Yape por WhatsApp antes de activar. Cada activación agrega 30 días.</p>
+  {% for u in usuarios_vip %}
+    <div class="highlight-request-row"><div><strong>{{ u.nombre }}</strong><br><span class="meta">{{ u.correo }} · {% if u.vip_hasta %}VIP registrado hasta {{ u.vip_hasta }}{% else %}VIP inactivo{% endif %}</span></div>
+      <div class="request-actions"><form method="post" action="{{ url_for('gestionar_vip', id_usuario=u.id_usuario, accion='activar') }}"><button class="btn btn-sm btn-primary" type="submit">Activar / +30 días</button></form><form method="post" action="{{ url_for('gestionar_vip', id_usuario=u.id_usuario, accion='desactivar') }}"><button class="btn btn-sm btn-outline" type="submit">Desactivar</button></form></div>
+    </div>
+  {% endfor %}
+</section>
+
+<section class="admin-highlight-requests"><h2>💳 Pagos de suscripción pendientes</h2><p class="hint">Verifica el comprobante adjunto antes de aprobar. Cada aprobación activa 30 días.</p>{% for p in pagos_pendientes %}<div class="highlight-request-row"><div><strong>{{ p.nombre }} · S/ {{ '%.2f'|format(p.monto) }}</strong><br><span class="meta">{{ p.correo }} · {{ p.creado[:16].replace('T',' ') }} · <a href="{{ url_for('ver_comprobante_suscripcion',filename=p.comprobante) }}" target="_blank">Ver comprobante</a></span></div><div class="request-actions"><form method="post" action="{{ url_for('resolver_pago_suscripcion',id_pago=p.id_pago,accion='aprobar') }}"><button class="btn btn-sm btn-primary">Aprobar 30 días</button></form><form method="post" action="{{ url_for('resolver_pago_suscripcion',id_pago=p.id_pago,accion='rechazar') }}"><button class="btn btn-sm btn-outline">Rechazar</button></form></div></div>{% else %}<p class="empty">No hay pagos pendientes.</p>{% endfor %}</section>
+<section class="admin-highlight-requests"><h2>🛡️ Verificación manual de cuentas</h2><p class="hint">La verificación automática por email/SMS requiere configurar un proveedor de correo y SMS. Mientras tanto, administración puede validar la identidad por sus canales de atención.</p>{% for u in usuarios_verificacion %}<div class="highlight-request-row"><div><strong>{{ u.nombre }}</strong><br><span class="meta">{{ u.correo }} · {{ u.telefono }}</span></div><div class="request-actions">{% if not u.correo_verificado %}<form method="post" action="{{ url_for('verificar_usuario',id_usuario=u.id_usuario,campo='correo_verificado') }}"><button class="btn btn-sm">Marcar correo verificado</button></form>{% endif %}{% if not u.telefono_verificado %}<form method="post" action="{{ url_for('verificar_usuario',id_usuario=u.id_usuario,campo='telefono_verificado') }}"><button class="btn btn-sm">Marcar teléfono verificado</button></form>{% endif %}</div></div>{% else %}<p class="empty">No hay cuentas pendientes.</p>{% endfor %}</section>
+<section class="admin-highlight-requests"><h2>🚩 Denuncias pendientes</h2>{% for d in denuncias %}<div class="highlight-request-row"><div><strong>Reporte #{{ d.id_reporte }} · {{ d.nombre_mascota or d.especie }}</strong><br><span class="meta">{{ d.motivo }} · {{ d.detalle }} · Denunciante: {{ d.denunciante }}</span></div><div class="request-actions"><form method="post" action="{{ url_for('resolver_denuncia',id_denuncia=d.id_denuncia,accion='revisada') }}"><button class="btn btn-sm">Marcar revisada</button></form><form method="post" action="{{ url_for('resolver_denuncia',id_denuncia=d.id_denuncia,accion='ocultar') }}"><button class="btn btn-sm btn-outline">Ocultar reporte</button></form></div></div>{% else %}<p class="empty">No hay denuncias pendientes.</p>{% endfor %}</section>
+<p class="subtitle">Cambia el estado de los avisos (activo / observado / cerrado).</p>
+
+<table class="admin-table">
+  <thead>
+    <tr>
+      <th>ID</th>
+      <th>Tipo</th>
+      <th>Mascota</th>
+      <th>Autor</th>
+      <th>Distrito</th>
+      <th>Estado</th>
+      <th>Acción</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for r in reportes %}
+      <tr>
+        <td>{{ r.id_reporte }}</td>
+        <td><span class="badge badge-{{ r.tipo }}">{{ r.tipo }}</span></td>
+        <td>{{ r.nombre_mascota or r.especie }}</td>
+        <td>{{ r.autor }}</td>
+        <td>{{ r.distrito_nombre }}</td>
+        <td><span class="estado estado-{{ r.estado }}">{{ r.estado }}</span></td>
+        <td>
+          <form method="post" action="{{ url_for('cambiar_estado', id_reporte=r.id_reporte) }}" class="inline-form">
+            <select name="estado">
+              <option value="activo" {% if r.estado == 'activo' %}selected{% endif %}>activo</option>
+              <option value="observado" {% if r.estado == 'observado' %}selected{% endif %}>observado</option>
+              <option value="cerrado" {% if r.estado == 'cerrado' %}selected{% endif %}>cerrado</option>
+            </select>
+            <button type="submit" class="btn btn-sm">Cambiar</button>
+          </form>
+        </td>
+      </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+{% block title %}Publicar aviso{% endblock %}
+
+{% block content %}
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<div class="form-card form-wide">
+  <h1>Publicar aviso</h1>
+  <p class="subtitle">Reporta una mascota perdida o un hallazgo.</p>
+
+  <form method="post" enctype="multipart/form-data" class="form">
+    <div class="form-row">
+      <label>Tipo de aviso *
+        <select name="tipo" required>
+          <option value="">Selecciona...</option>
+          <option value="perdida">Mascota perdida</option>
+          <option value="encontrada">Mascota encontrada</option>
+        </select>
+      </label>
+      <label>Especie *
+        <input type="text" name="especie" required placeholder="Perro, gato, conejo...">
+      </label>
+    </div>
+
+    <div class="form-row">
+      <label>Nombre de la mascota
+        <input type="text" name="nombre_mascota" placeholder="Si se conoce">
+      </label>
+      <label>Raza
+        <input type="text" name="raza" placeholder="Mestizo, Labrador...">
+      </label>
+    </div>
+
+    <div class="form-row">
+      <label>Color
+        <input type="text" name="color" placeholder="Negro, blanco y café...">
+      </label>
+      <label>Sexo
+        <select name="sexo">
+          <option value="">No especificado</option>
+          <option value="macho">Macho</option>
+          <option value="hembra">Hembra</option>
+        </select>
+      </label>
+    </div>
+
+    <div class="form-row">
+      <label>Edad aproximada
+        <input type="text" name="edad_aprox" placeholder="Cachorro, 2 años...">
+      </label>
+      <label>Fecha del evento *
+        <input type="date" name="fecha_evento" required>
+      </label>
+    </div>
+
+    <div class="form-row">
+      <label>Distrito *
+        <select name="id_distrito" required>
+          <option value="">Selecciona distrito...</option>
+          {% for d in distritos %}
+            <option value="{{ d.id_distrito }}">{{ d.nombre }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label>Ubicación más específica (calle, cuadra, cruce o urbanización)
+        <input type="text" name="referencia" placeholder="Calle/avenida, cuadra, cruce, urbanización o referencia cercana...">
+      </label>
+    </div>
+
+    <section class="location-picker">
+      <label>Ubicación exacta en el mapa * <span class="hint">Haz clic para colocar o mover el pin.</span></label>
+      <div id="pethub-map" class="pethub-map-picker"></div>
+      <div class="location-coordinates" id="location-status">Aún no seleccionaste un punto.</div>
+      <input type="hidden" name="latitud" id="latitud" required><input type="hidden" name="longitud" id="longitud" required>
+    </section>
+    <label>Descripción
+      <textarea name="descripcion" rows="3" placeholder="Señas particulares, collar, comportamiento..."></textarea>
+    </label>
+
+    <label>Fotografías de tu mascota * <span class="hint">Obligatorio · mínimo 1 y máximo 10</span>
+      <input id="fotos-mascota" type="file" name="fotos" accept="image/*" multiple required>
+    </label>
+    <div id="preview-fotos" class="photo-preview-grid" aria-live="polite"></div>
+    <p id="contador-fotos" class="hint">0/10 fotografías seleccionadas</p>
+    <script>
+      (function(){const input=document.getElementById('fotos-mascota'),preview=document.getElementById('preview-fotos'),counter=document.getElementById('contador-fotos');
+      input.addEventListener('change',()=>{if(input.files.length>10){alert('Puedes seleccionar como máximo 10 fotografías.');input.value='';}preview.innerHTML='';counter.textContent=input.files.length+'/10 fotografías seleccionadas';Array.from(input.files).forEach((f,i)=>{const url=URL.createObjectURL(f),item=document.createElement('div');item.className='photo-preview-item';item.innerHTML='<img alt="Vista previa '+(i+1)+'"><span>Foto '+(i+1)+'</span>';item.querySelector('img').src=url;preview.appendChild(item);});});})();
+    </script>
+
+    <button type="submit" class="btn btn-primary btn-block">Publicar aviso</button>
+  </form>
+<script>(function(){const el=document.getElementById('pethub-map');if(!el||!window.L)return;const map=L.map(el).setView([-12.0464,-77.0428],12);L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(map);let pin;map.on('click',e=>{if(pin)map.removeLayer(pin);pin=L.marker(e.latlng).addTo(map);document.getElementById('latitud').value=e.latlng.lat.toFixed(7);document.getElementById('longitud').value=e.latlng.lng.toFixed(7);document.getElementById('location-status').textContent='Ubicación: '+e.latlng.lat.toFixed(6)+', '+e.latlng.lng.toFixed(6);});document.querySelector('form').addEventListener('submit',e=>{if(!document.getElementById('latitud').value){e.preventDefault();alert('Selecciona un punto en el mapa antes de publicar.');}});setTimeout(()=>map.invalidateSize(),300);})();</script>
+</div>
+{% endblock %}

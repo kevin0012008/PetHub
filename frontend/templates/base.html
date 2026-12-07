@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}PetHub{% endblock %} · Mascotas perdidas y encontradas</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+
+  <!-- Bienvenida: solo al primer acceso de esta sesión del navegador -->
+  <div id="splash">
+    <img src="{{ url_for('static', filename='splash.png') }}" alt="PetHub">
+    <h1>Bienvenidos a PetHub</h1>
+    <p>Encuentra y reporta mascotas en Lima</p>
+  </div>
+
+  <!-- Pantalla de carga para navegación y formularios -->
+  <div id="page-loader" aria-live="polite" aria-label="Cargando PetHub">
+    <img class="loader-dog" src="{{ url_for('static', filename='img/perrito_loader.png') }}" alt="Perrito corriendo">
+    <div class="loader-dots" aria-hidden="true"><span></span><span></span><span></span></div>
+    <p>Un momento, estamos buscando...</p>
+  </div>
+
+  <div id="live-alert-toast" class="live-alert-toast" aria-live="polite" role="status"></div>
+  <header class="header">
+    <div class="container header-inner">
+      <a href="{{ url_for('index') }}" class="logo" aria-label="PetHub, inicio"><img class="logo-image" src="{{ url_for('static', filename='img/pethub_logo_mascota.svg') }}" alt="PetHub: perrito con sus patas abrazando el nombre"></a>
+      <button class="nav-toggle" type="button" aria-label="Abrir menú" aria-expanded="false" aria-controls="pethub-nav" onclick="togglePetHubMenu()">☰ <span>Menú</span></button>
+      {% if user %}<a class="notification-bell" href="{{ url_for('alertas') }}" aria-label="Ver notificaciones" title="Notificaciones">🔔{% if notificaciones_no_leidas %}<span class="bell-count">{{ notificaciones_no_leidas }}</span>{% endif %}</a>{% endif %}
+      <nav class="nav" id="pethub-nav">
+        <a class="nav-link {% if request.endpoint == 'index' %}nav-active{% endif %}" href="{{ url_for('index') }}">🏠 Inicio</a>
+        {% if user %}
+          <a class="nav-link {% if request.endpoint == 'publicar' %}nav-active{% endif %}" href="{{ url_for('publicar') }}">＋ Publicar</a>
+          <a class="nav-link {% if request.endpoint == 'buscar' %}nav-active{% endif %}" href="{{ url_for('buscar') }}">🖨️ Afiches de búsqueda</a>
+          <a class="nav-link {% if request.endpoint in ['mensajes', 'iniciar_chat', 'chat_privado'] %}nav-active{% endif %}" href="{{ url_for('mensajes') }}">💬 Chats</a>
+          <a class="nav-link {% if request.endpoint == 'mapa' %}nav-active{% endif %}" href="{{ url_for('mapa') }}">🗺️ Mapa</a>
+          <a class="nav-link {% if request.endpoint in ['comunidades', 'comunidad_detalle'] %}nav-active{% endif %}" href="{{ url_for('comunidades') }}">👥 Comunidades</a>
+          <a class="nav-link {% if request.endpoint in ['mascotas_juego','mascota_virtual'] %}nav-active{% endif %}" href="{{ url_for('mascota_virtual') }}">🐾 Mascota virtual</a><a class="nav-link {% if request.endpoint == 'tienda' %}nav-active{% endif %}" href="{{ url_for('tienda') }}">🛍️ Tienda</a><a class="nav-link {% if request.endpoint in ['suscripcion','solicitar_suscripcion'] %}nav-active{% endif %}" href="{{ url_for('suscripcion') }}">💳 Suscripción</a><a class="nav-link {% if request.endpoint == 'logros' %}nav-active{% endif %}" href="{{ url_for('logros') }}">🎖️ Logros</a><a class="nav-link" href="{{ url_for('fusiona_full') }}" target="_blank" rel="noopener">🐾 Fusiona Mascotas</a>
+          <a class="nav-link {% if request.endpoint == 'ranking_comunidad' %}nav-active{% endif %}" href="{{ url_for('ranking_comunidad') }}">🏆 Ranking</a>
+          <a class="nav-link {% if request.endpoint == 'perfil' %}nav-active{% endif %}" href="{{ url_for('perfil') }}">👤 Mi perfil</a>
+          {% if user.id_rol == 1 %}<a class="nav-link" href="{{ url_for('admin') }}">🛠️ Administración</a>{% endif %}
+          <span class="user-name">{{ user.nombre }}</span><a href="{{ url_for('logout') }}" class="btn btn-outline">Salir</a>
+        {% else %}
+          <a href="{{ url_for('login') }}">Entrar</a><a href="{{ url_for('registro') }}" class="btn btn-primary">Crear cuenta</a>
+        {% endif %}
+      </nav>
+    </div>
+  </header>
+
+<div id="highlight-request-modal" class="highlight-request-backdrop" hidden><section class="highlight-request-dialog" role="dialog" aria-modal="true"><button type="button" class="highlight-request-close" onclick="closeHighlightRequest()" aria-label="Cerrar">×</button><div class="highlight-request-icon">✓</div><h2>¡Solicitud enviada con éxito!</h2><p>Tu solicitud de ampliación de destacado fue enviada. Te notificaremos cuando sea aprobada.</p><button class="btn btn-primary" onclick="closeHighlightRequest()">Aceptar</button></section></div><style>.highlight-request-backdrop{position:fixed;inset:0;z-index:9999;background:#17203355;backdrop-filter:blur(4px);display:grid;place-items:center;padding:20px}.highlight-request-backdrop[hidden]{display:none}.highlight-request-dialog{position:relative;background:white;border-radius:20px;padding:28px;text-align:center;max-width:420px;box-shadow:0 20px 60px #0003}.highlight-request-close{position:absolute;right:12px;top:8px;border:0;background:transparent;font-size:28px;cursor:pointer}.highlight-request-icon{margin:auto;width:58px;height:58px;border-radius:50%;background:#e5f7ed;color:#18834c;font-size:36px;display:grid;place-items:center}.highlight-request-dialog p{color:#586477}</style><script>function closeHighlightRequest(){document.getElementById('highlight-request-modal').hidden=true;}document.addEventListener('DOMContentLoaded',()=>{const flashes=[...document.querySelectorAll('.flash')];const success=flashes.some(f=>f.textContent.includes('Solicitud registrada. La extensión por 7 días requiere aprobación administrativa'));const pending=flashes.some(f=>f.textContent.includes('Ya tienes una solicitud de destacado pendiente'));if(success||pending){const modal=document.getElementById('highlight-request-modal');if(pending){modal.querySelector('h2').textContent='Tu solicitud ya está en revisión';modal.querySelector('p').textContent='Ya enviaste una solicitud para este aviso. Espera la respuesta de los administradores; te notificaremos cuando se resuelva.';}modal.hidden=false;}});</script>
+  <main class="container main">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        <div class="flash-messages">
+          {% for category, message in messages %}
+            <div class="flash flash-{{ category }}">{{ message }}</div>
+          {% endfor %}
+        </div>
+      {% endif %}
+    {% endwith %}
+
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="footer">
+    <div class="container">
+      <p>PetHub · Proyecto EFSRT 2026 · Plataforma de mascotas perdidas y encontradas en Lima</p>
+    </div>
+  </footer>
+
+  <script>
+    // Likes: petición asíncrona delegada; no navega ni desplaza al inicio.
+    document.addEventListener('submit', async function(ev){
+      const form=ev.target.closest('.like-form'); if(!form)return; ev.preventDefault();
+      const btn=form.querySelector('button'); if(!btn)return; const scrollY=window.scrollY; btn.disabled=true;
+      try{const res=await fetch(form.action,{method:'POST',body:new FormData(form),headers:{'X-Requested-With':'fetch'}});
+        if(res.ok){const data=await res.json();const span=btn.querySelector('span');if(span)span.textContent=data.likes;btn.classList.toggle('liked',!!data.liked);btn.dataset.liked=data.liked?'1':'0';}
+      }catch(err){console.warn('No se pudo registrar el like',err);}finally{btn.disabled=false;window.scrollTo({top:scrollY,behavior:'instant'});}
+    },true);
+    function togglePetHubMenu(){ const nav=document.getElementById('pethub-nav'); const btn=document.querySelector('.nav-toggle'); if(!nav||!btn)return; nav.classList.toggle('nav-open'); btn.setAttribute('aria-expanded',nav.classList.contains('nav-open')?'true':'false'); }
+    document.addEventListener('DOMContentLoaded', function () {
+      const splash = document.getElementById('splash');
+      const loader = document.getElementById('page-loader');
+      const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const isPrivateChatPage = {{ 'true' if request.endpoint == 'chat_privado' else 'false' }};
+
+      // Welcome splash: only once per browser session.
+      if (splash) {
+        let alreadySeen = false;
+        try { alreadySeen = sessionStorage.getItem('pethub_welcome_seen') === '1'; } catch (e) {}
+        if (alreadySeen) {
+          splash.classList.add('hide');
+        } else {
+          try { sessionStorage.setItem('pethub_welcome_seen', '1'); } catch (e) {}
+          setTimeout(() => splash.classList.add('hide'), 1600);
+        }
+      }
+
+      if (!loader) return;
+      function displayLoader() {
+        // Remove the hidden class first, so it cannot override the visible class.
+        loader.classList.remove('show', 'hide');
+        loader.classList.add('show');
+        const delay = reduceMotion ? 350 : 850;
+        setTimeout(() => {
+          loader.classList.remove('show');
+          loader.classList.add('hide');
+        }, delay);
+      }
+
+      // Display loader on page arrival only when a navigation/form set the flag.
+      let shouldShow = false;
+      try {
+        shouldShow = sessionStorage.getItem('pethub_loading_next') === '1';
+        sessionStorage.removeItem('pethub_loading_next');
+      } catch (e) {}
+      if (shouldShow && !isPrivateChatPage) displayLoader();
+      if (isPrivateChatPage) { try { sessionStorage.removeItem('pethub_loading_next'); } catch (e) {} }
+
+      if (!isPrivateChatPage) document.querySelectorAll('#pethub-nav a[href], .left-side a[href]').forEach(link => {
+        link.addEventListener('click', function (event) {
+          const href = link.getAttribute('href');
+          if (!href || href.startsWith('#') || link.target === '_blank' || link.hasAttribute('download')) return;
+          if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+          try { sessionStorage.setItem('pethub_loading_next', '1'); } catch (e) {}
+        });
+      });
+      // No activamos el loader en formularios, likes, carrito ni acciones rápidas.
+
+      // Notification stream: add an unread badge and toast without refreshing the page.
+      const alertCount = document.getElementById('nav-notification-count');
+      const toast = document.getElementById('live-alert-toast');
+      const alertLink = document.querySelector('a[href*="alertas"]');
+      if (alertLink && window.EventSource) {
+        const stream = new EventSource('/alertas/stream');
+        stream.onmessage = function (event) {
+          try {
+            const alertData = JSON.parse(event.data);
+            let badge = document.getElementById('nav-notification-count');
+            if (!badge && alertLink) { badge = document.createElement('b'); badge.id='nav-notification-count'; badge.className='nav-count'; alertLink.appendChild(badge); }
+            if (badge) { badge.style.display='inline-flex'; badge.textContent = (parseInt(badge.textContent||'0',10)+1).toString(); }
+            if (toast) { toast.textContent = alertData.mensaje || 'Tienes una nueva notificación'; toast.classList.add('show'); window.setTimeout(()=>toast.classList.remove('show'),4500); }
+          } catch (err) { console.warn('Aviso en vivo inválido',err); }
+        };
+      }
+    });
+  </script>
+
+{% if user %}<section class="pethub-support" id="pethub-support"><button class="support-toggle" onclick="toggleSupport()" aria-label="Abrir ayuda PetHub">💬 Ayuda PetHub</button><div class="support-panel" id="support-panel" hidden><header>🐾 Asistente PetHub <button onclick="toggleSupport()" aria-label="Cerrar">×</button></header><div class="support-messages" id="support-messages"><p class="support-bot">¡Hola! Puedo ayudarte a usar PetHub, publicar avisos, buscar mascotas, crear afiches y más.</p></div><form id="support-form"><input id="support-input" placeholder="¿Qué necesitas saber?" autocomplete="off" required><button>Enviar</button></form></div></section><script>function toggleSupport(){const p=document.getElementById('support-panel');p.hidden=!p.hidden;}document.getElementById('support-form')?.addEventListener('submit',async e=>{e.preventDefault();const input=document.getElementById('support-input'),box=document.getElementById('support-messages'),q=input.value.trim();if(!q)return;box.insertAdjacentHTML('beforeend','<p class="support-user"></p>');box.lastElementChild.textContent=q;input.value='';const wait=document.createElement('p');wait.className='support-bot';wait.textContent='Consultando…';box.append(wait);try{const res=await fetch('{{ url_for("pethub_help_chat") }}',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:q})});const data=await res.json();wait.textContent=data.answer||'No pude responder.';}catch(err){wait.textContent='No se pudo conectar. Intenta de nuevo.';}box.scrollTop=box.scrollHeight;});</script>{% endif %}
+
+
+<script>document.addEventListener('DOMContentLoaded',()=>{document.querySelectorAll('form:not(#support-form)').forEach(form=>{form.addEventListener('invalid',ev=>{const el=ev.target;const label=el.closest('label');if(label){label.classList.add('field-invalid');let hint=label.querySelector('.validation-help');if(!hint){hint=document.createElement('small');hint.className='validation-help';hint.style.color='#b42320';hint.textContent=el.validity.valueMissing?'Este campo es obligatorio.':(el.validationMessage||'Revisa este campo.');label.appendChild(hint);} }},true);form.addEventListener('input',ev=>{if(ev.target.validity.valid){const label=ev.target.closest('label');label?.classList.remove('field-invalid');label?.querySelector('.validation-help')?.remove();}},true);});});</script>
+
+</body>
+</html>
